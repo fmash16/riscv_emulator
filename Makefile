@@ -5,36 +5,41 @@
 
 CC = gcc
 
-#remove @ for no make command prints
-DEBUG = @
+# CFLAGS = -Wall -Wextra -I./includes
+CFLAGS = -I./includes
+
+# `make DEBUG=1` will enable debugging
+ifeq ($(DEBUG), 1)
+	CFLAGS += -g
+endif
+
+# remove @ for suppressing command output 
+# or just use `make -n` to see commands without execution
+SUPRESS = @
 
 # If you have a main.c file, this will generate an object file called main
-# If you have another name for your main.c file, enter that in place of $(APP_NAME)
+# If you have another name for your main.c file, enter that in place of $(TARGET)
 # Make sure the name of the file you enter here matches exactly with the file saved
 # in your project directory.
-APP_NAME = main
-APP_SRC_FILES = $(APP_NAME).c
+TARGET = main
 
-# The . means current directory. Make sure you keep the Makefile in the same
-# directory as your project. 
-MAIN_DIR = .
+# source and object files
+SRCS = $(TARGET).c $(wildcard src/*.c)
+OBJS = $(SRCS:.c=.o)
 
-# The -I is a linux label to include. This command includes all files from 
-# our include directory 
-INCLUDE_DIRS = -I $(MAIN_DIR)/include
+.PHONY: all clean rebuild
 
-# This command finds all .c files within our src folder
-LIB_SRC_FILES = $(shell find $(MAIN_DIR)/src/ -name '*.c')
+all: $(TARGET)
 
-SRC_FILES += $(APP_SRC_FILES)
-SRC_FILES += $(LIB_SRC_FILES)
+# linking
+$(TARGET): $(OBJS)
+	$(SUPRESS) $(CC) -o $@ $^
 
-# Essentially, the same as gcc main.c file1.c file 2.c -o main file1.h file2.h
-MAKE_CMD = $(CC) $(SRC_FILES) -o $(APP_NAME) $(INCLUDE_DIRS)
+# compiling
+%.o: %.c
+	$(SUPRESS) $(CC) $(CFLAGS) -c $< -o $@
 
-all:
-	$(DEBUG)$(MAKE_CMD)
-
-# This command is issued before you recompile the project after making changes
 clean:
-	rm -f $(MAIN_DIR)/$(APP_NAME)
+	rm -rf $(OBJS) $(TARGET)
+
+rebuild: clean all
